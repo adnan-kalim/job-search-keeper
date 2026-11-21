@@ -1,0 +1,3 @@
+# Personal data, Google credentials and tokens never leave this machine.
+data/
+node_modules/

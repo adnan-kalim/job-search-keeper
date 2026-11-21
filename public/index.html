@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daybook</title>
+  <script>
+    // Set the theme before first paint so the page never flashes the wrong palette.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('daybook-theme'); } catch (e) {}
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#today">Daybook</a>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <div class="topbar-end">
+      <span class="today-label" id="today-label"></span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch light or dark theme">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="bottom-tabs" id="bottom-tabs" aria-label="Sections"></nav>
+
+  <dialog class="sheet" id="sheet"></dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
