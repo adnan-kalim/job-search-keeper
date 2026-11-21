@@ -1,3 +1,5 @@
 # Personal data, Google credentials and tokens never leave this machine.
 data/
 node_modules/
+# Real emails used as local parser tests; never committed.
+test/fixtures/local/

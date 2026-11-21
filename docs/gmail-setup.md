@@ -1,6 +1,6 @@
 # Connect Gmail to Daybook
 
-Daybook reads application confirmation emails ("Thank you for applying…", "Your application was sent to…") and puts them in a review tray on the Applications tab. Nothing is added until you click **Add**.
+Daybook reads application confirmation emails ("Thank you for applying…", "Your application was sent to…"). When the company and role are both clear, it adds the application for you. When something is unclear, such as a role that isn't in the email, it waits in a review tray on the Applications tab. Rejections and other mail are listed under **Skipped emails**.
 
 Daybook asks Google for **read-only** access (`gmail.readonly`). It can't send, change or delete mail. Your Google credentials and sign-in token stay in Daybook's `data/` folder on your computer.
 
@@ -25,12 +25,14 @@ This is a one-time setup that takes about 10 minutes. You're creating your own s
 4. Contact email: your address. Accept the policy and click **Create**.
 5. Under **Audience → Test users**, add your own Gmail address.
 
-## 4. Stop Google from logging you out every 7 days
+## 4. Add yourself as a test user (and why access lasts 7 days)
 
-While the app is in "Testing", Google expires its sign-in after 7 days, so you'd have to reconnect every week.
+1. Under **Audience → Test users**, click **+ Add users**, enter the Gmail address you'll connect, and **Save**.
+2. Leave the publishing status as **Testing**.
 
-1. Under **Audience**, click **Publish app** and confirm. The status becomes **In production**.
-2. You don't need to submit for verification. It's a personal tool that only you use. The only effect is that Google shows an "unverified app" warning when you connect (step 7).
+While the app is in Testing, Google ends Daybook's access after 7 days. When that happens, the Applications tab says so and shows **Connect Gmail**; one click reconnects. Nothing is lost: Daybook remembers every email it has already read.
+
+*Why not publish?* "Publish app" stays greyed out until the Branding page has a public home page, a privacy-policy link and a verified domain. That's a lot to set up for a tool only you use. If you ever want it, host those two pages (for example on GitHub Pages), add them under **Branding**, then publish. You'd still see the "unverified app" warning; only the weekly reconnect goes away.
 
 ## 5. Create the credentials file
 
@@ -69,5 +71,5 @@ You'll land back in Daybook. It checks the last 60 days of mail straight away an
 
 - **"Google credentials file not found"**: the file isn't at `data/google-credentials.json`, or it isn't the Desktop app JSON.
 - **"redirect_uri_mismatch"**: the client was created as "Web application". Create a new one as **Desktop app**.
-- **"Gmail check failed: … invalid_grant"**: the sign-in expired or was revoked. Click **Disconnect**, then **Connect Gmail** again. If it happens weekly, redo step 4.
+- **"Google ended Daybook's Gmail access"**: the weekly Testing-mode expiry (step 4), or you revoked access. Click **Connect Gmail**.
 - **An application is missing**: the email's wording wasn't recognised. Add it by hand. The patterns live in `src/gmail/parse.js`.

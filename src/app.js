@@ -12,6 +12,7 @@ import { runImport } from './gmail/importer.js';
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 1_000_000;
 const AUTO_SYNC_MS = 60 * 60 * 1000;
+const MAX_SKIPPED_SHOWN = 100;
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -63,7 +64,11 @@ async function readJson(req) {
 
 export function createApp({ dataDir, port, fetchImpl = fetch }) {
   const store = createStore(dataDir);
-  const gmailAuth = createGmailAuth(dataDir, fetchImpl);
+  // A fresh sign-in clears the "access ended, reconnect" message.
+  const gmailAuth = createGmailAuth(dataDir, fetchImpl, () => {
+    const meta = store.getMeta('gmail') || {};
+    store.setMeta('gmail', { ...meta, lastError: null });
+  });
   const gmail = createGmailClient(() => gmailAuth.getAccessToken(), fetchImpl);
 
   const allowedHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
@@ -96,8 +101,15 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
     syncInProgress = runImport({ store, gmail, lookbackDays })
       .catch((error) => {
         const meta = store.getMeta('gmail') || {};
-        store.setMeta('gmail', { ...meta, lastError: error.message });
-        throw error;
+        let message = error.message;
+        // In Google's "Testing" mode, sign-ins expire after 7 days. Drop the
+        // dead token so the app offers "Connect Gmail" again.
+        if (/invalid_grant/i.test(message)) {
+          gmailAuth.disconnect();
+          message = 'Google ended Daybook’s Gmail access (it does this every 7 days while the Google app is in Testing). Click Connect Gmail to reconnect.';
+        }
+        store.setMeta('gmail', { ...meta, lastError: message });
+        throw new Error(message);
       })
       .finally(() => {
         syncInProgress = null;
@@ -124,6 +136,12 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
       payload[name] = snapshot[name];
     }
     payload.imports = snapshot[IMPORTS].filter((item) => item.status === 'pending');
+    // Newest first, and only what the "Skipped emails" list shows.
+    payload.skippedImports = snapshot[IMPORTS]
+      .filter((item) => item.status === 'skipped')
+      .sort((a, b) => (b.dateApplied || '').localeCompare(a.dateApplied || ''))
+      .slice(0, MAX_SKIPPED_SHOWN)
+      .map((item) => ({ id: item.id, subject: item.subject, from: item.from, dateApplied: item.dateApplied, reasons: item.reasons }));
     payload.gmail = gmailStatus();
     return payload;
   }
@@ -177,6 +195,13 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
 
   async function handleImportDecision(req, res, importId, decision) {
     const item = store.get(IMPORTS, importId);
+    // "Review anyway" moves a skipped email into the tray as a partial.
+    if (item && item.status === 'skipped' && decision === 'review') {
+      await readJson(req);
+      const reasons = [...(item.reasons || []), 'You asked to review this'];
+      store.update(IMPORTS, importId, { status: 'pending', verdict: 'partial', reasons });
+      return sendJson(res, 200, { ok: true });
+    }
     if (!item || item.status !== 'pending') {
       throw new HttpError(404, 'This import is no longer waiting for review');
     }
@@ -193,6 +218,7 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
         dateApplied: input.dateApplied || item.dateApplied,
         source: input.source ?? item.source,
         link: input.link ?? item.link,
+        notes: item.subject ? `Added from Gmail: “${item.subject}”` : '',
       });
       const application = store.create('applications', record);
       store.update(IMPORTS, importId, { status: 'added', applicationId: application.id });

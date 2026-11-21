@@ -95,6 +95,20 @@ test('accepting an import creates an application; dismissing hides it', async ()
   assert.equal(data.imports.length, 0);
 });
 
+test('a skipped email can be pulled into the review tray', async () => {
+  const skipped = app.store.create('imports', {
+    messageId: 'm-11', status: 'skipped', subject: 'Thank you for applying', dateApplied: '2026-11-10', reasons: ['Rejection email'],
+  });
+  let data = await (await fetch(`${base}/api/data`)).json();
+  assert.equal(data.skippedImports.some((s) => s.id === skipped.id), true);
+
+  const response = await send('POST', `/api/imports/${skipped.id}/review`, {});
+  assert.equal(response.status, 200);
+  data = await (await fetch(`${base}/api/data`)).json();
+  const pending = data.imports.find((i) => i.id === skipped.id);
+  assert.deepEqual(pending.reasons, ['Rejection email', 'You asked to review this']);
+});
+
 test('a Gmail sync before connecting says so plainly', async () => {
   const response = await send('POST', '/api/gmail/sync', { lookbackDays: 60 });
   assert.equal(response.status, 409);

@@ -11,7 +11,7 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 // Google's "Desktop app" OAuth flow, done by hand so Daybook needs no packages.
 // The credentials file is the JSON downloaded from Google Cloud; the token
 // file is written here after the user signs in. Both stay in the data folder.
-export function createGmailAuth(dataDir, fetchImpl = fetch) {
+export function createGmailAuth(dataDir, fetchImpl = fetch, onConnected = null) {
   const credentialsPath = path.join(dataDir, 'google-credentials.json');
   const tokenPath = path.join(dataDir, 'gmail-token.json');
 
@@ -108,6 +108,9 @@ export function createGmailAuth(dataDir, fetchImpl = fetch) {
       accessToken: json.access_token,
       expiresAt: Date.now() + json.expires_in * 1000,
     });
+    if (onConnected) {
+      onConnected();
+    }
   }
 
   async function getAccessToken() {

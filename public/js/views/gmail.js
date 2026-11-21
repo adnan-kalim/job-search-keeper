@@ -35,7 +35,7 @@ function statusBar(ctx) {
 
   if (!gmail.connected) {
     return el('div', { class: 'gmail-bar' },
-      el('span', {}, 'Gmail is ready to connect. Daybook only gets read access: it can’t send, change or delete mail.'),
+      el('span', {}, gmail.lastError || 'Gmail is ready to connect. Daybook only gets read access: it can’t send, change or delete mail.'),
       el('div', { class: 'actions' }, el('a', { class: 'button small primary', href: '/api/gmail/connect' }, 'Connect Gmail')));
   }
 
@@ -46,7 +46,7 @@ function statusBar(ctx) {
       checkNow.textContent = 'Checking…';
       try {
         const result = await api.syncGmail();
-        showToast(result.found === 0 ? 'No new applications in Gmail' : `Found ${result.found} new in Gmail`);
+        showToast(syncSummary(result));
       } catch (error) {
         showToast(error.message);
       }
@@ -71,9 +71,35 @@ function statusBar(ctx) {
     el('div', { class: 'actions' }, checkNow, disconnect));
 }
 
+function syncSummary(result) {
+  if (result.added === 0 && result.review === 0) {
+    return 'No new applications in Gmail';
+  }
+  const parts = [];
+  if (result.added > 0) {
+    parts.push(`added ${result.added}`);
+  }
+  if (result.review > 0) {
+    parts.push(`${result.review} to review`);
+  }
+  return `Gmail: ${parts.join(', ')}`;
+}
+
+// A field the parser guessed or couldn't find gets a "check this" mark.
+function trayField(value, confidence, label, placeholder) {
+  const input = el('input', { class: 'input', value: value || '', placeholder, 'aria-label': label });
+  if (confidence === 'sure') {
+    return el('div', { class: 'tray-field' }, input);
+  }
+  const note = confidence === 'guess' ? 'Guessed — check this' : 'Not in the email';
+  return el('div', { class: 'tray-field flagged' }, input, el('span', { class: 'flag' }, note));
+}
+
 function trayItem(ctx, item) {
-  const company = el('input', { class: 'input', value: item.company || '', placeholder: 'Company', 'aria-label': 'Company' });
-  const role = el('input', { class: 'input', value: item.role || '', placeholder: 'Role (not in the email)', 'aria-label': 'Role' });
+  const companyField = trayField(item.company, item.companyConfidence || 'guess', 'Company', 'Company');
+  const roleField = trayField(item.role, item.roleConfidence || (item.role ? 'guess' : 'missing'), 'Role', 'Role');
+  const company = companyField.querySelector('input');
+  const role = roleField.querySelector('input');
   const date = el('input', { class: 'input', type: 'date', value: item.dateApplied || '', 'aria-label': 'Date applied' });
 
   async function accept() {
@@ -97,20 +123,42 @@ function trayItem(ctx, item) {
     await ctx.refresh();
   }
 
-  let dupeNote = null;
-  if (item.possibleDuplicateId) {
-    const existing = ctx.data.applications.find((a) => a.id === item.possibleDuplicateId);
-    if (existing) {
-      dupeNote = el('span', { class: 'dupe' }, ` · Already tracked as ${[existing.company, existing.role].filter(Boolean).join(' · ')}?`);
-    }
-  }
+  const reasons = (item.reasons || []).join(' · ');
 
   return el('div', { class: 'tray-item' },
-    company, role, date,
+    companyField, roleField, date,
     el('div', { class: 'actions' },
       el('button', { class: 'button small primary', type: 'button', onclick: accept }, 'Add'),
       el('button', { class: 'button small', type: 'button', onclick: dismiss }, 'Dismiss')),
-    el('p', { class: 'meta' }, `“${item.subject}”`, item.source ? ` · ${item.source}` : '', dupeNote));
+    el('p', { class: 'meta' },
+      reasons ? el('span', { class: 'why' }, reasons) : null,
+      reasons ? ' · ' : '',
+      `“${item.subject}”`,
+      item.source ? ` · ${item.source}` : ''));
+}
+
+function skippedList(ctx) {
+  const skipped = ctx.data.skippedImports || [];
+  if (skipped.length === 0) {
+    return null;
+  }
+  const rows = skipped.map((item) => el('li', { class: 'skipped-row' },
+    el('div', {},
+      el('p', { class: 'skipped-subject' }, item.subject || '(no subject)'),
+      el('p', { class: 'skipped-meta' }, [item.dateApplied, (item.reasons || []).join(' · ')].filter(Boolean).join(' · '))),
+    el('button', {
+      class: 'button small', type: 'button',
+      onclick: async () => {
+        await api.reviewImport(item.id);
+        showToast('Moved to the review tray');
+        await ctx.refresh();
+      },
+    }, 'Review anyway')));
+
+  return el('details', { class: 'skipped' },
+    el('summary', {}, `Skipped emails (${skipped.length})`,
+      el('span', { class: 'faint' }, ' · rejections, codes and anything that wasn’t a new application')),
+    el('ul', {}, rows));
 }
 
 export function renderGmailSection(ctx) {
@@ -120,8 +168,8 @@ export function renderGmailSection(ctx) {
     : el('section', { class: 'card tray', 'aria-labelledby': 'tray-title' },
       el('div', { class: 'tray-head' },
         el('h2', { class: 'card-title', id: 'tray-title' }, 'Found in Gmail'),
-        el('span', { class: 'muted' }, `${pending.length} to review`)),
+        el('span', { class: 'muted' }, `${pending.length} to review — confident ones were added for you`)),
       pending.map((item) => trayItem(ctx, item)));
 
-  return el('div', {}, statusBar(ctx), tray);
+  return el('div', {}, statusBar(ctx), tray, skippedList(ctx));
 }

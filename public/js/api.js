@@ -26,6 +26,7 @@ export const api = {
   remove: (collection, id) => request('DELETE', `/api/${collection}/${id}`),
   acceptImport: (id, fields) => request('POST', `/api/imports/${id}/accept`, fields),
   dismissImport: (id) => request('POST', `/api/imports/${id}/dismiss`, {}),
+  reviewImport: (id) => request('POST', `/api/imports/${id}/review`, {}),
   syncGmail: () => request('POST', '/api/gmail/sync', {}),
   disconnectGmail: () => request('POST', '/api/gmail/disconnect', {}),
 };

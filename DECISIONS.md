@@ -39,3 +39,15 @@ Newsreader and Instrument Sans come from fonts.googleapis.com. Without internet 
 ## 2026-11-21 13:30: Fonts are bundled in public/fonts (supersedes the entry above)
 The Latin and Latin Extended variable woff2 files for Newsreader and Instrument Sans (about 500 KB in total) are served from `public/fonts/`, with their OFL licenses alongside. Daybook makes no requests to Google Fonts.
 **Why:** the user asked for it. The app now looks the same offline and doesn't contact a third party on every page load. Other scripts, such as Cyrillic or Vietnamese, fall back to Georgia or the system sans.
+
+## 2026-11-21 15:10: The Google sign-in stays in Testing mode
+Daybook's Google Cloud app isn't published, so Google ends its Gmail access every 7 days. When that happens, Daybook drops the dead token and shows a "reconnect" message.
+**Why:** publishing needs a public home page, a privacy policy and a verified domain. That's too much for a one-person tool, and the user chose not to publish. One click a week is the cost.
+
+## 2026-11-21 15:40: The email parser gives three verdicts and stays rule-based
+`parseEmail` normalizes the email, classifies it (confirmation, rejection, interview or other), extracts company and role with rules tagged strong or weak, then returns `match`, `partial` or `none`. Matches are added automatically, partials wait in the review tray with the shaky fields flagged, and everything else is listed as skipped with a reason.
+**Why:** the first, single-pass parser turned real emails into junk rows ("the", "following", whole sentences). The user wants the project to stay free, so no LLM. Most confirmations come from a handful of hiring-system templates, and asking the user only when unsure keeps junk out without losing anything.
+
+## 2026-11-21 15:45: Real emails test the parser locally, made-up ones in git
+`test/fixtures/local/` (git-ignored) holds the user's real confirmation emails and their hand-reviewed expected results. `test/parse.test.js` carries one made-up email per template, with fictional companies.
+**Why:** the parser has to be checked against real mail, but the pushed repo shouldn't reveal where the user applied.

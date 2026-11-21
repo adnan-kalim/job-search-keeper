@@ -38,7 +38,19 @@ To use another port: `$env:PORT = 5000; npm start`.
 
 See [docs/gmail-setup.md](docs/gmail-setup.md). In short: you create a free Google Cloud "Desktop app" client, drop its JSON into `data/`, then click **Connect Gmail**. Access is read-only.
 
-Once connected, Daybook checks for new confirmation emails every hour while it's running. **Check now** on the Applications tab runs a check whenever you like. Found applications wait in a tray until you **Add** or **Dismiss** them.
+Once connected, Daybook checks for new confirmation emails every hour while it's running. **Check now** on the Applications tab runs a check whenever you like.
+
+Each email gets one of three verdicts from the pattern-rule parser (`src/gmail/parse.js`):
+
+| Verdict | When | What happens |
+|---|---|---|
+| **match** | A confirmation where both company and role were read from a known template or exact phrase | Added to Applications (with a note naming the email) |
+| **partial** | A confirmation, but the role isn't in the email, the company was guessed from the sender, or it may duplicate an application you have | Waits in the **Found in Gmail** tray with the shaky fields flagged; you **Add** or **Dismiss** |
+| **not matched** | A rejection, interview invite, security code, digest, or a second email about something already tracked | Listed under **Skipped emails**, each with **Review anyway** |
+
+An email is never imported twice, so deleting a wrong row is permanent.
+
+While the Google app is in Testing mode, Google ends Daybook's access every 7 days. The Applications tab then says so, and one click on **Connect Gmail** reconnects.
 
 ### Backfill past emails
 
@@ -48,14 +60,7 @@ With Daybook running (`npm start`) and Gmail connected, run this in a second ter
 npm run import-gmail
 ```
 
-It searches the last 60 days and puts what it finds in the review tray. Options:
-
-| Option | Effect |
-|---|---|
-| `-- --add` | Also adds every find that has both a company and a role as an application. Finds missing details, or that look like an application you already track, stay in the tray. |
-| `-- --days 30` | Search a different window (1–365 days). |
-
-Running it again is safe: an email is never imported twice.
+It searches the last 60 days (`-- --days 30` for another window, 1–365), then prints what was added, what's waiting for review, and how many were skipped. Running it again is safe.
 
 ## Development
 
