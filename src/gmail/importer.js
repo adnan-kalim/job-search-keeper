@@ -1,6 +1,6 @@
 import { IMPORTS } from '../../public/schema.js';
 import { validateRecord } from '../validate.js';
-import { parseEmail, SUBJECT_PHRASES } from './parse.js';
+import { parseEmail, SUBJECT_PHRASES, BODY_PHRASES } from './parse.js';
 
 const FIRST_LOOKBACK_DAYS = 60;
 // Re-check a little before the last sync, in case mail arrived late.
@@ -15,9 +15,10 @@ function gmailDate(date) {
 }
 
 export function buildQuery(since) {
-  const subjects = SUBJECT_PHRASES.map((phrase) => `subject:"${phrase}"`).join(' ');
+  const subjects = SUBJECT_PHRASES.map((phrase) => `subject:"${phrase}"`);
+  const bodies = BODY_PHRASES.map((phrase) => `"${phrase}"`);
   // {a b c} is Gmail's syntax for "any of".
-  return `after:${gmailDate(since)} {${subjects}}`;
+  return `after:${gmailDate(since)} {${subjects.concat(bodies).join(' ')}}`;
 }
 
 function normalizeName(value) {

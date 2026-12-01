@@ -1,11 +1,20 @@
-import { el } from '../dom.js';
+import { el, svgEl } from '../dom.js';
 import {
   today, formatLong, formatMinutes, formatWithWeekday, formatWeekdayAndDay, timeOfDayGreeting, weekdayLetter, parseISODate,
 } from '../dates.js';
-import { weekSummary, timeInvested, nextUp } from '../stats.js';
+import { weekSummary, timeInvested, timeByCategory, nextUp } from '../stats.js';
 import { describeLink } from '../records.js';
+import { ACTIVITY_CATEGORIES } from '../../schema.js';
 
 const CHART_MAX_MINUTES = 240;
+
+// Donut geometry, in SVG user units. The ring is one circle per slice, drawn
+// with a dash of the slice's length; pathLength=100 makes lengths percentages.
+const DONUT_SIZE = 160;
+const DONUT_RADIUS = 62;
+const DONUT_STROKE = 22;
+// About 2px of surface between neighbouring slices (circumference is ~390 units).
+const SLICE_GAP = 0.6;
 
 function hasAnyRecords(data) {
   return data.applications.length + data.outreach.length + data.activities.length + data.interviews.length > 0;
@@ -137,12 +146,118 @@ function nextUpCard(ctx, todayIso) {
   );
 }
 
+// The colour follows the category, not its size: each category's slot is its
+// position in the schema list, and "Other" (last) is a neutral grey.
+function categoryColor(category) {
+  if (category === 'Other') {
+    return 'var(--cat-other)';
+  }
+  return `var(--cat-${ACTIVITY_CATEGORIES.indexOf(category) + 1})`;
+}
+
+function formatShare(minutes, total) {
+  const percent = Math.round((minutes / total) * 100);
+  return percent === 0 ? '<1%' : `${percent}%`;
+}
+
+function timeSplitCard(ctx, todayIso) {
+  const split = timeByCategory(ctx.data.activities, todayIso);
+  const center = DONUT_SIZE / 2;
+
+  const centerValue = el('p', { class: 'donut-value' }, formatMinutes(split.total));
+  const centerLabel = el('p', { class: 'donut-label' }, 'this week');
+
+  const head = el('div', { class: 'split-head' },
+    el('h2', { class: 'overline', id: 'split-title' }, 'Where the time went'),
+    el('span', { class: 'faint', style: 'font-size:13px' }, 'This week'));
+
+  if (split.total === 0) {
+    const emptyRing = svgEl('svg', { viewBox: `0 0 ${DONUT_SIZE} ${DONUT_SIZE}`, 'aria-hidden': 'true' },
+      svgEl('circle', {
+        cx: center, cy: center, r: DONUT_RADIUS, fill: 'none', stroke: 'var(--border)', 'stroke-width': DONUT_STROKE,
+      }));
+    return el('section', { class: 'card split-card', 'aria-labelledby': 'split-title' },
+      head,
+      el('div', { class: 'donut' }, emptyRing, el('div', { class: 'donut-center' }, centerValue, centerLabel)),
+      el('p', { class: 'split-empty' }, 'Log work this week to see how your time splits across categories.'));
+  }
+
+  const card = el('section', { class: 'card split-card', 'aria-labelledby': 'split-title' });
+  const segments = [];
+  const rows = [];
+
+  // Hovering a slice or its legend row spotlights that category and shows its
+  // figures in the middle of the ring; leaving restores the week total.
+  function spotlight(slice) {
+    card.classList.toggle('has-spotlight', Boolean(slice));
+    for (const node of [...segments, ...rows]) {
+      node.classList.toggle('spotlit', Boolean(slice) && node.dataset.category === slice.category);
+    }
+    if (slice) {
+      centerValue.textContent = formatMinutes(slice.minutes);
+      centerLabel.textContent = `${slice.category} · ${formatShare(slice.minutes, split.total)}`;
+    } else {
+      centerValue.textContent = formatMinutes(split.total);
+      centerLabel.textContent = 'this week';
+    }
+  }
+
+  const gap = split.slices.length > 1 ? SLICE_GAP : 0;
+  let offset = 0;
+  for (const slice of split.slices) {
+    const share = (slice.minutes / split.total) * 100;
+    const length = Math.max(share - gap, 0.3);
+    const segment = svgEl('circle', {
+      class: 'donut-slice',
+      cx: center,
+      cy: center,
+      r: DONUT_RADIUS,
+      fill: 'none',
+      stroke: categoryColor(slice.category),
+      'stroke-width': DONUT_STROKE,
+      pathLength: 100,
+      'stroke-dasharray': `${length} ${100 - length}`,
+      'stroke-dashoffset': -offset,
+      onmouseenter: () => spotlight(slice),
+      onmouseleave: () => spotlight(null),
+    });
+    segment.dataset.category = slice.category;
+    segments.push(segment);
+    offset += share;
+
+    const row = el('li', {
+      class: 'split-row',
+      dataset: { category: slice.category },
+      onmouseenter: () => spotlight(slice),
+      onmouseleave: () => spotlight(null),
+    },
+    el('span', { class: 'swatch', style: `background:${categoryColor(slice.category)}`, 'aria-hidden': 'true' }),
+    el('span', { class: 'split-name' }, slice.category),
+    el('span', { class: 'split-time' }, formatMinutes(slice.minutes)),
+    el('span', { class: 'split-share' }, formatShare(slice.minutes, split.total)));
+    rows.push(row);
+  }
+
+  // Rotated so the first slice starts at twelve o'clock and runs clockwise.
+  const ring = svgEl('svg', { viewBox: `0 0 ${DONUT_SIZE} ${DONUT_SIZE}`, 'aria-hidden': 'true' },
+    svgEl('g', { transform: `rotate(-90 ${center} ${center})` }, segments));
+
+  card.append(
+    head,
+    el('div', { class: 'donut' }, ring, el('div', { class: 'donut-center' }, centerValue, centerLabel)),
+    el('ul', { class: 'split-legend', 'aria-label': 'Time this week by category' }, rows),
+  );
+  return card;
+}
+
 export function renderDashboard(ctx) {
   const todayIso = today();
   return el(
     'div',
     {},
     hero(ctx, todayIso),
-    el('div', { class: 'dash-grid' }, chart(ctx, todayIso), nextUpCard(ctx, todayIso)),
+    el('div', { class: 'dash-grid' },
+      chart(ctx, todayIso),
+      el('div', { class: 'dash-side' }, nextUpCard(ctx, todayIso), timeSplitCard(ctx, todayIso))),
   );
 }

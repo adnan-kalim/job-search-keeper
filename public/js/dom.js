@@ -24,6 +24,23 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Same as el(), for SVG elements, which need the SVG namespace to render.
+export function svgEl(tag, attrs = {}, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) {
+      continue;
+    }
+    if (key.startsWith('on')) {
+      node.addEventListener(key.slice(2), value);
+    } else {
+      node.setAttribute(key, value);
+    }
+  }
+  appendChildren(node, children);
+  return node;
+}
+
 function appendChildren(node, children) {
   for (const child of children) {
     if (child === null || child === undefined || child === false) {

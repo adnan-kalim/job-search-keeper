@@ -83,7 +83,11 @@ export function createGmailAuth(dataDir, fetchImpl = fetch, onConnected = null) 
     });
     const json = await response.json();
     if (!response.ok) {
-      throw new Error(`Google sign-in failed: ${json.error_description || json.error || response.status}`);
+      const error = new Error(`Google sign-in failed: ${json.error_description || json.error || response.status}`);
+      // The message carries only the description ("Token has been expired or
+      // revoked."), so callers check this code instead.
+      error.code = json.error;
+      throw error;
     }
     return json;
   }

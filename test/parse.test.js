@@ -60,6 +60,12 @@ const MATCHES = [
     want: { company: 'Orinoco', role: 'Software Development Engineer Intern - Summer 2027 (USA)' },
   },
   {
+    name: 'Workday: "At <company>, we" intro and a "( R12345 )" requisition ID',
+    email: email('Thank you for applying!', 'Workday <noreply@myworkday.com>',
+      'Dear Sam,\nAt Halyard Systems, we believe great ideas can come from anyone.\nThank you for your interest in joining us!. We received your application for the Software Engineer Intern - Summer 2027 ( R12345 ) position, and our hiring team is reviewing your information.\nThank you,\nHalyard Systems Global Talent Acquisition'),
+    want: { company: 'Halyard Systems', role: 'Software Engineer Intern - Summer 2027' },
+  },
+  {
     name: '"interest in the ___ position with <company>!"',
     email: email('Thank you for applying to Tumbleweed!', 'noreply_hr@tumbleweed.com',
       'Hi Sam, Thank you for your interest in the Intern - Web Software Engineer position with Tumbleweed! We’ve received your application.'),

@@ -104,7 +104,7 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
         let message = error.message;
         // In Google's "Testing" mode, sign-ins expire after 7 days. Drop the
         // dead token so the app offers "Connect Gmail" again.
-        if (/invalid_grant/i.test(message)) {
+        if (error.code === 'invalid_grant') {
           gmailAuth.disconnect();
           message = 'Google ended Daybook’s Gmail access (it does this every 7 days while the Google app is in Testing). Click Connect Gmail to reconnect.';
         }

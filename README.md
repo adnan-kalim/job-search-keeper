@@ -14,6 +14,8 @@ npm start
 
 Then open <http://127.0.0.1:4321>.
 
+Or use `scripts/start-daybook.cmd`: it starts Daybook in a minimized "Daybook server" window (if it isn't already running) and opens it in your browser. A Start menu shortcut can point at it, with `public/daybook.ico` as its icon. Closing the "Daybook server" window stops Daybook.
+
 To use another port: `$env:PORT = 5000; npm start`.
 
 ## What's where

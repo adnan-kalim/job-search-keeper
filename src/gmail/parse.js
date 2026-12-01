@@ -25,6 +25,14 @@ export const SUBJECT_PHRASES = [
   'your application was sent',
   'your application to',
   'your application for',
+  // "Thank you for your interest in ..." (and Workday's typo "Thank you in your interest in")
+  'your interest in',
+];
+
+// Searched anywhere in the email, so a confirmation with an odd subject
+// still gets fetched.
+export const BODY_PHRASES = [
+  'received your application',
 ];
 
 // ---------- 1. Normalize ----------
@@ -181,6 +189,8 @@ export function cleanRole(raw) {
     .replace(/^(?:the|a|an|our)\s+/i, '')
     .replace(/\(\s*(?:ID|Job (?:number|ID)|Req(?:uisition)?(?: ID)?)\s*:?\s*[\w-]+\s*\)/gi, '')
     .replace(/\bREQ[-_]?\d+\b/gi, '')
+    // Workday requisition IDs: "( R68679 )", "(JR123456)"
+    .replace(/\(\s*J?R-?\d{4,}\s*\)/gi, '')
     .replace(/\s*\(\d{4,}\)/g, '')
     .replace(/,\s*\d{5,}\s*$/, '')
     .replace(/\s+(?:position|role|job|opening|opportunity)\s*$/i, '')
@@ -363,6 +373,11 @@ const COMPANY_RULES = [
   // Body "...joining our team at Fennel."
   (email) => {
     const m = /team at ([A-Z][\w&.'’-]*(?: [A-Z][\w&.'’-]*){0,4})[!.]/.exec(email.flat);
+    return m ? m[1] : null;
+  },
+  // Body "At Halyard Systems, we believe..." (Workday intro paragraph)
+  (email) => {
+    const m = /\bAt ([A-Z][\w&.'’-]*(?: [A-Z][\w&.'’-]*){0,4}), we\b/.exec(email.flat);
     return m ? m[1] : null;
   },
 ];

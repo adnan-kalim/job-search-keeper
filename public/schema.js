@@ -5,7 +5,7 @@
 // A "link" field stores "<collection>/<id>" pointing at one of `targets`.
 
 export const APPLICATION_STATUSES = [
-  'Wishlist', 'Applied', 'Screening', 'Interviewing', 'Offer',
+  'Wishlist', 'Applied', 'Screening', 'Online assessment', 'Interviewing', 'Offer',
   'Accepted', 'Rejected', 'Withdrawn', 'Ghosted',
 ];
 
@@ -15,7 +15,7 @@ export const OUTREACH_STATUSES = [
 ];
 
 export const ACTIVITY_CATEGORIES = [
-  'Applying', 'Outreach', 'Interview prep', 'Learning',
+  'Applying', 'Outreach', 'Online assessment', 'Interview prep', 'Learning',
   'Portfolio / projects', 'Research', 'Admin', 'Other',
 ];
 
@@ -25,7 +25,7 @@ export const INTERVIEW_OUTCOMES = [
 
 // Chip colour family for each status-like value.
 export const TONES = {
-  Wishlist: 'closed', Applied: 'waiting', Screening: 'accent', Interviewing: 'accent',
+  Wishlist: 'closed', Applied: 'waiting', Screening: 'accent', 'Online assessment': 'accent', Interviewing: 'accent',
   Offer: 'positive', Accepted: 'positive', Rejected: 'closed', Withdrawn: 'closed', Ghosted: 'ghost',
   'To reach out': 'outline', 'Reached out': 'waiting', Replied: 'accent', 'Call / meeting': 'accent',
   Positive: 'positive', 'Not a fit': 'closed', 'No reply': 'ghost',

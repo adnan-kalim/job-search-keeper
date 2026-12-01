@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekSummary, timeInvested, nextUp } from '../public/js/stats.js';
+import { weekSummary, timeInvested, timeByCategory, nextUp } from '../public/js/stats.js';
 import { startOfWeek, formatMinutes } from '../public/js/dates.js';
 
 // Saturday 21 Nov 2026; the design's week runs Sun 15 – Sat 21.
@@ -59,6 +59,24 @@ test('time invested covers 14 days ending today, plus week totals', () => {
   assert.deepEqual(invested.days[13], { date: '2026-11-21', minutes: 60 });
   assert.equal(invested.thisWeek, 60);
   assert.equal(invested.lastWeek, 140);
+});
+
+test('time by category sums this week only, in schema order, folding unknowns into Other', () => {
+  const split = timeByCategory([
+    { date: '2026-11-21', minutes: 30, category: 'Learning' },
+    { date: '2026-11-16', minutes: 45, category: 'Applying' },
+    { date: '2026-11-17', minutes: 15, category: 'Applying' },
+    { date: '2026-11-18', minutes: 20, category: 'Retired category' },
+    { date: '2026-11-19', minutes: 10 },
+    { date: '2026-11-14', minutes: 999, category: 'Learning' },
+  ], TODAY);
+
+  assert.deepEqual(split.slices, [
+    { category: 'Applying', minutes: 60 },
+    { category: 'Learning', minutes: 30 },
+    { category: 'Other', minutes: 30 },
+  ]);
+  assert.equal(split.total, 120);
 });
 
 test('next up lists the soonest three, keeping last week but not older', () => {

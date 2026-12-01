@@ -51,3 +51,15 @@ Daybook's Google Cloud app isn't published, so Google ends its Gmail access ever
 ## 2026-11-21 15:45: Real emails test the parser locally, made-up ones in git
 `test/fixtures/local/` (git-ignored) holds the user's real confirmation emails and their hand-reviewed expected results. `test/parse.test.js` carries one made-up email per template, with fictional companies.
 **Why:** the parser has to be checked against real mail, but the pushed repo shouldn't reveal where the user applied.
+
+## 2026-11-28 15:00: "Where the time went" donut uses fixed, colour-blind-checked category colours
+The home page shows this week's minutes per activity category as a donut with a legend that lists each category's time and share. Each category's colour comes from its position in `ACTIVITY_CATEGORIES` (`--cat-1` to `--cat-8` in `styles.css`, with "Other" in grey), not from its size, and slices run in that same order.
+**Why:** the user asked for a pie chart. Fixed colours mean a category looks the same every week. The eight-colour order was checked for colour-blind separation against Daybook's light and dark card surfaces, so the order should stay as it is; a ninth category (besides "Other") would need a new colour, checked the same way. The legend carries the exact figures, because three of the light-mode colours are faint against the card and pie slices are hard to compare by eye.
+
+## 2026-11-30 12:00: The Gmail search also matches "your interest in" subjects and "received your application" anywhere
+`buildQuery` now adds `subject:"your interest in"` and a whole-email phrase `"received your application"` to the subject phrases.
+**Why:** a Workday confirmation titled "Thank you in your interest in Software Engineer Intern - Summer 2027" was never fetched, though the parser read it fine. Subjects vary too much to list, so the body phrase is a safety net. This fetches more rejections and other mail, which the parser already lists as skipped; the per-sync cap still bounds the work.
+
+## 2026-11-30 12:30: Record tables are split into one table per day, 50 records per page
+Every tab (Applications, Outreach, Activity, Interviews) sorts newest first, takes 50 records per page, and shows each day's records as its own table under a "Today" / "Yesterday" / "Fri 27 Nov" heading. A day can continue onto the next page. Records without a date go in a "No date" table at the end.
+**Why:** the user asked for it; one long table got hard to scan. Columns have fixed percentage widths (`table-layout: fixed`, set per layout in `table.js`), so the separate tables line up with each other. Below 1000px wide the tables scroll sideways instead of squeezing.

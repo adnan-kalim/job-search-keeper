@@ -1,10 +1,12 @@
 import { el, icon, SEARCH_ICON } from '../dom.js';
 import { SCHEMA, TONES } from '../../schema.js';
-import { today, startOfWeek, formatShort, formatWithWeekday, formatMinutes } from '../dates.js';
+import { today, startOfWeek, formatShort, formatWithWeekday, formatDayHeading, formatMinutes } from '../dates.js';
 import { describeLink } from '../records.js';
 import { renderGmailSection } from './gmail.js';
 
-const ACTIVE_APPLICATION_STATUSES = ['Applied', 'Screening', 'Interviewing', 'Offer'];
+const ACTIVE_APPLICATION_STATUSES = ['Applied', 'Screening', 'Online assessment', 'Interviewing', 'Offer'];
+
+const PAGE_SIZE = 50;
 
 // Search text and filter per tab survive re-renders and tab switches.
 const viewState = {};
@@ -33,14 +35,16 @@ const LAYOUTS = {
   applications: {
     sort: (a, b) => (b.dateApplied || '').localeCompare(a.dateApplied || ''),
     sortLabel: 'date applied',
+    dateField: 'dateApplied',
+    // Widths are percentages; fixed widths keep every day's table lined up.
     columns: [
-      { label: 'Company & role', cell: (r) => twoLine(r.company, r.role) },
-      { label: 'Status', cell: (r) => chip(r.status) },
-      { label: 'Applied', cell: (r) => plain(formatShort(r.dateApplied)), className: 'nowrap' },
-      { label: 'Source', cell: (r) => plain(r.source) },
-      { label: 'Location', cell: (r) => plain(r.location) },
-      { label: 'Salary', cell: (r) => plain(r.salary), className: 'nowrap' },
-      { label: 'Next step', cell: (r) => (r.nextStep ? stacked(r.nextStep, formatWithWeekday(r.nextStepDate)) : plain('')) },
+      { label: 'Company & role', width: 31, cell: (r) => twoLine(r.company, r.role) },
+      { label: 'Status', width: 16, cell: (r) => chip(r.status) },
+      { label: 'Applied', width: 9, cell: (r) => plain(formatShort(r.dateApplied)), className: 'nowrap' },
+      { label: 'Source', width: 11, cell: (r) => plain(r.source) },
+      { label: 'Location', width: 11, cell: (r) => plain(r.location) },
+      { label: 'Salary', width: 9, cell: (r) => plain(r.salary) },
+      { label: 'Next step', width: 13, cell: (r) => (r.nextStep ? stacked(r.nextStep, formatWithWeekday(r.nextStepDate)) : plain('')) },
     ],
     card: (r) => ({
       title: r.company, sub: r.role, chip: r.status,
@@ -53,14 +57,15 @@ const LAYOUTS = {
   outreach: {
     sort: (a, b) => (b.lastContacted || '').localeCompare(a.lastContacted || ''),
     sortLabel: 'last contact',
+    dateField: 'lastContacted',
     columns: [
-      { label: 'Person', cell: (r) => twoLine(r.name, r.organization) },
-      { label: 'Type', cell: (r) => el('span', { class: 'chip outline' }, r.type || 'Industry') },
-      { label: 'About', cell: (r) => plain(r.about) },
-      { label: 'Asking for', cell: (r) => plain(r.askingFor) },
-      { label: 'Status', cell: (r) => chip(r.status) },
-      { label: 'Last contact', cell: (r) => plain(formatShort(r.lastContacted)) },
-      { label: 'Follow up', cell: (r) => plain(formatShort(r.followUpDate)) },
+      { label: 'Person', width: 19, cell: (r) => twoLine(r.name, r.organization) },
+      { label: 'Type', width: 12, cell: (r) => el('span', { class: 'chip outline' }, r.type || 'Industry') },
+      { label: 'About', width: 14, cell: (r) => plain(r.about) },
+      { label: 'Asking for', width: 12, cell: (r) => plain(r.askingFor) },
+      { label: 'Status', width: 15, cell: (r) => chip(r.status) },
+      { label: 'Last contact', width: 14, cell: (r) => plain(formatShort(r.lastContacted)) },
+      { label: 'Follow up', width: 14, cell: (r) => plain(formatShort(r.followUpDate)) },
     ],
     card: (r) => ({
       title: r.name, sub: r.organization, chip: r.status,
@@ -76,12 +81,13 @@ const LAYOUTS = {
   activities: {
     sort: (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''),
     sortLabel: 'date',
+    dateField: 'date',
     columns: [
-      { label: 'Date', cell: (r) => formatWithWeekday(r.date), className: 'nowrap' },
-      { label: 'Category', cell: (r) => el('span', { class: 'chip outline' }, r.category || 'Other') },
-      { label: 'Description', cell: (r) => r.description },
-      { label: 'Related to', cell: (r, data) => { const l = describeLink(data, r.relatedTo); return l.title ? twoLine(l.title, l.sub) : plain(''); } },
-      { label: 'Minutes', cell: (r) => String(r.minutes ?? ''), className: 'num' },
+      { label: 'Date', width: 13, cell: (r) => formatWithWeekday(r.date), className: 'nowrap' },
+      { label: 'Category', width: 19, cell: (r) => el('span', { class: 'chip outline' }, r.category || 'Other') },
+      { label: 'Description', width: 36, cell: (r) => r.description },
+      { label: 'Related to', width: 22, cell: (r, data) => { const l = describeLink(data, r.relatedTo); return l.title ? twoLine(l.title, l.sub) : plain(''); } },
+      { label: 'Minutes', width: 10, cell: (r) => String(r.minutes ?? ''), className: 'num' },
     ],
     card: (r, data) => ({
       title: r.description, sub: formatWithWeekday(r.date), chip: null,
@@ -98,13 +104,14 @@ const LAYOUTS = {
   interviews: {
     sort: (a, b) => (b.date || '').localeCompare(a.date || '') || (b.time || '').localeCompare(a.time || ''),
     sortLabel: 'date',
+    dateField: 'date',
     columns: [
-      { label: 'With', cell: (r, data) => { const l = describeLink(data, r.relatedTo); return twoLine(l.title || 'Unlinked', l.sub); } },
-      { label: 'When', cell: (r) => [formatWithWeekday(r.date), r.time].filter(Boolean).join(' · '), className: 'nowrap' },
-      { label: 'Round', cell: (r) => plain(r.round) },
-      { label: 'Format', cell: (r) => plain(r.format) },
-      { label: 'Interviewers', cell: (r) => plain(r.interviewers) },
-      { label: 'Outcome', cell: (r) => chip(r.outcome) },
+      { label: 'With', width: 24, cell: (r, data) => { const l = describeLink(data, r.relatedTo); return twoLine(l.title || 'Unlinked', l.sub); } },
+      { label: 'When', width: 18, cell: (r) => [formatWithWeekday(r.date), r.time].filter(Boolean).join(' · '), className: 'nowrap' },
+      { label: 'Round', width: 14, cell: (r) => plain(r.round) },
+      { label: 'Format', width: 12, cell: (r) => plain(r.format) },
+      { label: 'Interviewers', width: 18, cell: (r) => plain(r.interviewers) },
+      { label: 'Outcome', width: 14, cell: (r) => chip(r.outcome) },
     ],
     card: (r, data) => ({
       title: describeLink(data, r.relatedTo).title || 'Unlinked', sub: r.round, chip: r.outcome,
@@ -150,16 +157,31 @@ function noMatchIllustration() {
   </svg>`);
 }
 
+// Records arrive sorted, so each day's records sit next to each other.
+function groupByDay(records, dateField) {
+  const groups = [];
+  for (const record of records) {
+    const day = record[dateField] || '';
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) {
+      last.records.push(record);
+    } else {
+      groups.push({ day, records: [record] });
+    }
+  }
+  return groups;
+}
+
 export function renderTable(ctx, collection) {
   const schema = SCHEMA[collection];
   const layout = LAYOUTS[collection];
   const data = ctx.data;
   const all = data[collection];
-  const state = viewState[collection] || (viewState[collection] = { search: '', filter: '' });
+  const state = viewState[collection] || (viewState[collection] = { search: '', filter: '', page: 1 });
   const dateFilter = collection === 'activities' ? ctx.params.get('date') : null;
 
   const filterField = schema.fields.find((f) => f.name === schema.filterField);
-  const resultsHost = el('div', { class: 'card table-card' });
+  const resultsHost = el('div', { class: 'results' });
   const countLabel = el('span', { class: 'record-count' });
 
   function filtered() {
@@ -178,7 +200,7 @@ export function renderTable(ctx, collection) {
     resultsHost.replaceChildren();
 
     if (all.length === 0) {
-      resultsHost.append(el('div', { class: 'empty' },
+      resultsHost.append(el('div', { class: 'card empty' },
         emptyIllustration(),
         el('h2', {}, layout.empty[0]),
         el('p', {}, layout.empty[1]),
@@ -188,7 +210,7 @@ export function renderTable(ctx, collection) {
     }
 
     if (records.length === 0) {
-      resultsHost.append(el('div', { class: 'empty' },
+      resultsHost.append(el('div', { class: 'card empty' },
         noMatchIllustration(),
         el('h2', {}, 'Nothing matches these filters'),
         el('p', {}, 'Try a broader search or clear the filter.'),
@@ -196,15 +218,33 @@ export function renderTable(ctx, collection) {
       return;
     }
 
+    const pageCount = Math.ceil(records.length / PAGE_SIZE);
+    // A narrower search or a deleted record can leave the saved page past the end.
+    state.page = Math.min(Math.max(state.page, 1), pageCount);
+    const first = (state.page - 1) * PAGE_SIZE;
+    const pageRecords = records.slice(first, first + PAGE_SIZE);
+
+    for (const group of groupByDay(pageRecords, layout.dateField)) {
+      resultsHost.append(renderDayGroup(group));
+    }
+
+    resultsHost.append(el('div', { class: 'table-foot' },
+      el('span', {}, `Showing ${first + 1}–${first + pageRecords.length} of ${records.length} · sorted by ${layout.sortLabel}`),
+      pageCount > 1 ? renderPager(pageCount) : null,
+      el('span', {}, layout.footRight(all))));
+  }
+
+  function renderDayGroup(group) {
     const table = el('table', { class: 'records' },
+      el('colgroup', {}, layout.columns.map((c) => el('col', { style: `width: ${c.width}%` }))),
       el('thead', {}, el('tr', {}, layout.columns.map((c) => el('th', { class: c.className || '', scope: 'col' }, c.label)))),
-      el('tbody', {}, records.map((record) => el('tr', {
+      el('tbody', {}, group.records.map((record) => el('tr', {
         tabindex: '0',
         onclick: () => ctx.openForm(collection, record),
         onkeydown: (event) => { if (event.key === 'Enter') ctx.openForm(collection, record); },
       }, layout.columns.map((c) => el('td', { class: c.className || '' }, c.cell(record, data)))))));
 
-    const cards = el('div', { class: 'record-cards' }, records.map((record) => {
+    const cards = el('div', { class: 'record-cards' }, group.records.map((record) => {
       const card = layout.card(record, data);
       return el('article', { class: 'record-card', tabindex: '0', onclick: () => ctx.openForm(collection, record) },
         el('div', { class: 'top' },
@@ -214,18 +254,29 @@ export function renderTable(ctx, collection) {
         card.foot ? el('div', { class: 'foot' }, el('span', {}, card.foot[0]), el('span', { class: 'muted' }, card.foot[1])) : null);
     }));
 
-    resultsHost.append(
-      el('div', { class: 'table-scroll' }, table),
-      cards,
-      el('div', { class: 'table-foot' },
-        el('span', {}, `Showing ${records.length} of ${all.length} · sorted by ${layout.sortLabel}`),
-        el('span', {}, layout.footRight(all))),
-    );
+    return el('section', { class: 'day-group' },
+      el('h2', { class: 'day-head' },
+        group.day ? formatDayHeading(group.day) : 'No date',
+        el('span', { class: 'day-count' }, String(group.records.length))),
+      el('div', { class: 'card table-card' }, el('div', { class: 'table-scroll' }, table), cards));
+  }
+
+  function renderPager(pageCount) {
+    function goTo(page) {
+      state.page = page;
+      renderResults();
+      resultsHost.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    return el('nav', { class: 'pager', 'aria-label': 'Pages' },
+      el('button', { class: 'button small', type: 'button', disabled: state.page === 1, onclick: () => goTo(state.page - 1) }, '← Previous'),
+      el('span', {}, `Page ${state.page} of ${pageCount}`),
+      el('button', { class: 'button small', type: 'button', disabled: state.page === pageCount, onclick: () => goTo(state.page + 1) }, 'Next →'));
   }
 
   function clearFilters() {
     state.search = '';
     state.filter = '';
+    state.page = 1;
     if (dateFilter) {
       ctx.navigate(`#${collection}`);
       return;
@@ -236,13 +287,14 @@ export function renderTable(ctx, collection) {
   const searchInput = el('input', {
     class: 'input', type: 'search', placeholder: schema.searchPlaceholder, value: state.search,
     'aria-label': `Search ${schema.label.toLowerCase()}`,
-    oninput: (event) => { state.search = event.target.value; renderResults(); },
+    oninput: (event) => { state.search = event.target.value; state.page = 1; renderResults(); },
   });
 
   const filterSelect = el('select', {
     'aria-label': filterField.label,
     onchange: (event) => {
       state.filter = event.target.value;
+      state.page = 1;
       event.target.parentElement.classList.toggle('active', Boolean(state.filter));
       renderResults();
     },

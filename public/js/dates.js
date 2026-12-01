@@ -51,6 +51,23 @@ export function formatWithWeekday(isoDate) {
   return parseISODate(isoDate).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+// "Today", "Yesterday", "Fri 27 Nov", or "Fri 27 Nov 2025" outside this year.
+export function formatDayHeading(isoDate) {
+  const now = today();
+  if (isoDate === now) {
+    return 'Today';
+  }
+  if (isoDate === addDays(now, -1)) {
+    return 'Yesterday';
+  }
+  const label = formatWithWeekday(isoDate);
+  const year = isoDate.slice(0, 4);
+  if (year === now.slice(0, 4)) {
+    return label;
+  }
+  return `${label} ${year}`;
+}
+
 // "Mon 23"
 export function formatWeekdayAndDay(isoDate) {
   const date = parseISODate(isoDate);
