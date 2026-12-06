@@ -8,6 +8,7 @@ import { validateRecord, ValidationError } from './validate.js';
 import { createGmailAuth } from './gmail/auth.js';
 import { createGmailClient } from './gmail/client.js';
 import { runImport } from './gmail/importer.js';
+import { importAccuracy } from './gmail/accuracy.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_BODY_BYTES = 1_000_000;
@@ -142,6 +143,7 @@ export function createApp({ dataDir, port, fetchImpl = fetch }) {
       .sort((a, b) => (b.dateApplied || '').localeCompare(a.dateApplied || ''))
       .slice(0, MAX_SKIPPED_SHOWN)
       .map((item) => ({ id: item.id, subject: item.subject, from: item.from, dateApplied: item.dateApplied, reasons: item.reasons }));
+    payload.importAccuracy = importAccuracy({ imports: snapshot[IMPORTS], applications: snapshot.applications });
     payload.gmail = gmailStatus();
     return payload;
   }
