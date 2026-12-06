@@ -3,3 +3,4 @@ data/
 node_modules/
 # Real emails used as local parser tests; never committed.
 test/fixtures/local/
+dist/

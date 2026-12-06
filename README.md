@@ -18,6 +18,14 @@ Or use `scripts/start-daybook.cmd`: it starts Daybook in a minimized "Daybook se
 
 To use another port: `$env:PORT = 5000; npm start`.
 
+## Share it with someone (Windows)
+
+1. Commit your changes, then run `npm run share`. It makes `dist/Daybook.zip` from the last commit, with your `data/google-credentials.json` but none of your records.
+2. In Google Cloud, add their Gmail address under **Google Auth Platform → Audience → Test users**. They can then connect Gmail with your Google app, without their own Google Cloud setup. Their sign-in token stays on their computer.
+3. Send them the zip. `Read me first.txt` inside walks them through it: extract the zip, double-click **Set up Daybook**.
+
+Setup installs Node.js with winget if needed, copies Daybook to `%LOCALAPPDATA%\Daybook`, adds Desktop and Start menu shortcuts, and opens it. To update their copy, send a new zip and have them run **Set up Daybook** again. It replaces the app files and never touches `data\`.
+
 ## What's where
 
 | Tab | What it holds |

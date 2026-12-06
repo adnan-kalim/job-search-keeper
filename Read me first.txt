@@ -1,0 +1,45 @@
+DAYBOOK
+A private record of your job search: applications, outreach, work sessions
+and interviews. Everything stays on your computer.
+
+
+SETTING IT UP (once, about 2 minutes)
+
+1. Right-click the Daybook zip and choose "Extract All", then "Extract".
+
+2. In the extracted folder, double-click "Set up Daybook".
+   If Windows says "Windows protected your PC", click "More info", then
+   "Run anyway". If it asks "Do you want to run this file?", click "Run".
+
+3. If Node.js (the engine Daybook runs on) isn't installed yet, setup
+   installs it. Click Yes when Windows asks for permission.
+
+4. Daybook opens in your browser. Setup also adds a Daybook icon to your
+   desktop and Start menu. Use that from now on. You can delete the zip
+   and the extracted folder.
+
+
+CONNECTING GMAIL (optional)
+
+Daybook can add applications from "Thanks for applying" emails.
+
+1. On the Applications tab, click "Connect Gmail" and pick your account.
+2. Google says "Google hasn't verified this app". That's expected: Daybook
+   is a small personal app, not a published one. Click "Advanced", then
+   "Go to Daybook (unsafe)", then allow "View your email messages".
+
+Daybook can only read mail, never send or delete it. Google asks you to
+reconnect once a week; the Applications tab tells you when.
+
+
+GOOD TO KNOW
+
+- A small "Daybook server" window sits minimized on the taskbar while
+  Daybook is open. Closing it closes Daybook. Your work is saved after
+  every change.
+- Your records are in %LOCALAPPDATA%\Daybook\data (paste that into the
+  File Explorer address bar). A backup copy is made there every day.
+- To update Daybook, extract the new zip and run "Set up Daybook" again.
+  Your records are kept.
+- To remove Daybook, delete the %LOCALAPPDATA%\Daybook folder and the two
+  Daybook shortcuts.

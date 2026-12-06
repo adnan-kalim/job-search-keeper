@@ -14,7 +14,11 @@ set PAUSE1=%SystemRoot%\System32\PING.EXE -n 2 127.0.0.1
 rem Already running? Then just open it.
 "%CURL%" -s -o nul "%URL%/api/gmail/status" && goto open
 
-start "Daybook server" /min node server.js
+rem Right after Node.js is installed, Explorer may not have the new PATH yet.
+set "NODE=node"
+where node >nul 2>nul || set "NODE=%ProgramFiles%\nodejs\node.exe"
+
+start "Daybook server" /min "%NODE%" server.js
 
 rem Wait up to 20 seconds for the server to answer.
 for /l %%i in (1,1,20) do (
