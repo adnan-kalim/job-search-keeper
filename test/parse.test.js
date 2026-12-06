@@ -60,6 +60,12 @@ const MATCHES = [
     want: { company: 'Gravel', role: 'Software Engineer Intern' },
   },
   {
+    name: '"received your job application for ___ - <req number>", company from the sign-off',
+    email: email('Your recent job application for Full Stack Data Engineer (Masters Coop) - 159301', 'Human Resources <noreply@sorrel.com>',
+      'Hello, Sam,\n\nWe received your job application for Full Stack Data Engineer (Masters Coop) - 159301. If your profile corresponds to our requirements, a member of our Recruiting team will contact you.\n\nIf you were requested to provide additional info about your job application, or if you want to manage your profile, go to your candidate self service page.\n\nSincerely,\n\nSorrel\n\nRecruiting Team'),
+    want: { company: 'Sorrel', role: 'Full Stack Data Engineer (Masters Coop)' },
+  },
+  {
     name: 'job-board style: "(ID: …) position" is trimmed',
     email: email('Thank you for Applying to Orinoco!', 'noreply@mail.orinoco.jobs', '',
       "<p>Thanks for applying to Orinoco! We've received your application for the Software Development Engineer Intern - Summer 2027 (USA) (ID: 10000001) position.</p>"),

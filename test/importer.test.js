@@ -140,5 +140,6 @@ test('query also catches odd subjects like "Thank you in your interest in ..."',
   const query = buildQuery(new Date(2026, 0, 5));
   assert.match(query, /subject:"your interest in"/);
   // A bare quoted phrase searches the whole email, not just the subject.
-  assert.match(query, / "received your application"}$/);
+  assert.match(query, / "received your application" /);
+  assert.match(query, / "received your job application"}$/);
 });

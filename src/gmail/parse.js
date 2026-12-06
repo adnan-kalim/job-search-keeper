@@ -25,6 +25,7 @@ export const SUBJECT_PHRASES = [
   'your application was sent',
   'your application to',
   'your application for',
+  'your recent job application',
   // "Thank you for your interest in ..." (and Workday's typo "Thank you in your interest in")
   'your interest in',
 ];
@@ -33,6 +34,7 @@ export const SUBJECT_PHRASES = [
 // still gets fetched.
 export const BODY_PHRASES = [
   'received your application',
+  'received your job application',
 ];
 
 // ---------- 1. Normalize ----------
@@ -138,7 +140,7 @@ const INTERVIEW_PATTERNS = [
 const CONFIRMATION_PATTERNS = [
   /thank(?:s| you)(?: so much)? for (?:applying|your application|submitting|taking the time to (?:apply|submit))/i,
   /application (?:has been |was )?(?:received|submitted)/i,
-  /(?:we(?:['’]ve| have)? |we )?received your application/i,
+  /(?:we(?:['’]ve| have)? |we )?received your (?:job )?application/i,
   /your application (?:was sent|is in|has been received)/i,
   // Ashby: "Your application for Software Engineer Intern has been received"
   /your application (?:for|to) [^.!\n]{1,120}? (?:has been|was) (?:received|submitted)/i,
@@ -195,6 +197,8 @@ export function cleanRole(raw) {
     .replace(/\(\s*J?R-?\d{4,}\s*\)/gi, '')
     .replace(/\s*\(\d{4,}\)/g, '')
     .replace(/,\s*\d{5,}\s*$/, '')
+    // "Full Stack Data Engineer - 159301". Five digits or more, so "- 2027" stays.
+    .replace(/\s+[-–]\s*\d{5,}\s*$/, '')
     .replace(/\s+(?:position|role|job|opening|opportunity)\s*$/i, '')
     .replace(/[\s.,!:;|\-–—]+$/, '')
     .replace(/^[\s.,!:;|\-–—]+/, '')
@@ -339,8 +343,9 @@ const ROLE_RULES = [
     return m ? { role: m[1] } : null;
   },
   // "...received your application for Software Engineer Intern (Summer 2027)."
+  // "...received your job application for Full Stack Data Engineer - 159301."
   (email) => {
-    const m = /received your application for (?:the )?(.+?)(?:\.\s|\.$|!)/i.exec(email.flat);
+    const m = /received your (?:job )?application for (?:the )?(.+?)(?:\.\s|\.$|!)/i.exec(email.flat);
     return m ? { role: m[1] } : null;
   },
   // "...for the Software Engineer, Intern role at Pike"
@@ -391,6 +396,11 @@ const COMPANY_RULES = [
   // Body "At Halyard Systems, we believe..." (Workday intro paragraph)
   (email) => {
     const m = /\bAt ([A-Z][\w&.'’-]*(?: [A-Z][\w&.'’-]*){0,4}), we\b/.exec(email.flat);
+    return m ? m[1] : null;
+  },
+  // Sign-off "Sincerely, Sorrel Recruiting Team"
+  (email) => {
+    const m = /\b(?:Sincerely|Regards|Best regards|Kind regards),? (?:The )?([A-Z][\w&.'’-]*(?: [A-Z][\w&.'’-]*){0,3}?) (?:Recruiting|Recruitment|Talent Acquisition|Hiring) Team\b/.exec(email.flat);
     return m ? m[1] : null;
   },
 ];
