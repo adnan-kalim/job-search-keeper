@@ -140,6 +140,8 @@ const CONFIRMATION_PATTERNS = [
   /application (?:has been |was )?(?:received|submitted)/i,
   /(?:we(?:['’]ve| have)? |we )?received your application/i,
   /your application (?:was sent|is in|has been received)/i,
+  // Ashby: "Your application for Software Engineer Intern has been received"
+  /your application (?:for|to) [^.!\n]{1,120}? (?:has been|was) (?:received|submitted)/i,
   /successfully (?:applied|submitted)/i,
   /receipt of your application/i,
   /application confirmation/i,
@@ -331,6 +333,11 @@ const ROLE_RULES = [
     const m = /interest in (.+?) at ([A-Z][\w&.'’ -]{1,60}?)[.!]/.exec(email.flat);
     return m ? { role: m[1], company: m[2] } : null;
   },
+  // Ashby: "Your application for Software Engineer Intern has been received"
+  (email) => {
+    const m = /your application (?:for|to) (?:the )?([^.!\n]{1,120}?) (?:has been|was) (?:received|submitted)/i.exec(email.flat);
+    return m ? { role: m[1] } : null;
+  },
   // "...received your application for Software Engineer Intern (Summer 2027)."
   (email) => {
     const m = /received your application for (?:the )?(.+?)(?:\.\s|\.$|!)/i.exec(email.flat);
@@ -352,6 +359,12 @@ const COMPANY_RULES = [
   // Subject "Marble Toys - Thank You for Applying" / "Hopscotch Networks | Application Received"
   (email) => {
     const m = /^(.+?)\s*[-|–]\s*(?:thank you for applying|application received)/i.exec(email.subject);
+    return m ? m[1] : null;
+  },
+  // Ashby subject "Thanks for your interest in Gravel, Sam". The trailing first
+  // name is required, so a subject naming only a job title isn't read as a company.
+  (email) => {
+    const m = /your interest in (?!the\b|our\b|a\b|an\b)(.+?), [A-Z][\w'’-]*!?$/.exec(email.subject);
     return m ? m[1] : null;
   },
   // Body "Thanks for applying to Mosaic!"
@@ -388,7 +401,9 @@ const COMPANY_RULES = [
 function companyFromSender(email) {
   const { name, local, domain } = email.sender;
   // A sender called "LinkedIn" or "Workday" names the hiring system, not the employer.
-  const stripped = cleanCompany(name.replace(/\s+(?:via|@)\s+.*$/i, '').replace(COMPANY_NOISE, ' '));
+  // "Talent Team at Gravel" leaves "at Gravel" once the noise words go.
+  const withoutNoise = name.replace(/\s+(?:via|@)\s+.*$/i, '').replace(COMPANY_NOISE, ' ').replace(/^\s*at\s+/i, '');
+  const stripped = cleanCompany(withoutNoise);
   if (stripped && isPlausibleCompany(stripped) && !isSystemName(stripped)) {
     return titleCase(stripped);
   }

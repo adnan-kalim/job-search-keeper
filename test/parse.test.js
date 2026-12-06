@@ -54,6 +54,12 @@ const MATCHES = [
     want: { company: 'Fennel', role: 'Software Engineering Internship - Denver' },
   },
   {
+    name: 'Ashby: "your application for ___ has been received", company from "interest in <co>, <name>" subject',
+    email: email('Thanks for your interest in Gravel, Sam', 'Talent Team at Gravel <no-reply@ashbyhq.com>',
+      "Hi Sam,\n\nWe're glad you're here! Your application for Software Engineer Intern has been received, and our team will be reviewing it carefully.\n\nWe appreciate your interest in Gravel & wish you the best in your search.\n\nBest,\nThe Talent Team at Gravel"),
+    want: { company: 'Gravel', role: 'Software Engineer Intern' },
+  },
+  {
     name: 'job-board style: "(ID: …) position" is trimmed',
     email: email('Thank you for Applying to Orinoco!', 'noreply@mail.orinoco.jobs', '',
       "<p>Thanks for applying to Orinoco! We've received your application for the Software Development Engineer Intern - Summer 2027 (USA) (ID: 10000001) position.</p>"),
