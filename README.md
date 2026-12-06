@@ -35,6 +35,7 @@ Setup installs Node.js with winget if needed, copies Daybook to `%LOCALAPPDATA%\
 | **Outreach** | Industry contacts and professors in one list (Industry / Academic) |
 | **Activity** | Work sessions: what you did, how long, and what it related to |
 | **Interviews** | Each conversation, linked to an application or an outreach person |
+| **Analytics** | How accurately Gmail import reads your email: emails sorted right, company and role read right, fixes you made, and known misses, overall and by week |
 
 ## Your data
 

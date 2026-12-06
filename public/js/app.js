@@ -5,9 +5,11 @@ import { today, formatWithWeekday } from './dates.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderTable } from './views/table.js';
 import { openForm } from './views/form.js';
+import { renderAnalytics } from './views/analytics.js';
 
-const ROUTES = ['today', ...COLLECTIONS];
-const SHORT_LABELS = { today: 'Today', applications: 'Apps', outreach: 'Outreach', activities: 'Activity', interviews: 'Interviews' };
+const ROUTES = ['today', ...COLLECTIONS, 'analytics'];
+const SHORT_LABELS = { today: 'Today', applications: 'Apps', outreach: 'Outreach', activities: 'Activity', interviews: 'Interviews', analytics: 'Stats' };
+const PAGE_LABELS = { today: 'Today', analytics: 'Analytics' };
 
 const view = document.getElementById('view');
 const dialog = document.getElementById('sheet');
@@ -29,12 +31,12 @@ function navigate(hash) {
 }
 
 function tabLabel(route) {
-  return route === 'today' ? 'Today' : SCHEMA[route].label;
+  return PAGE_LABELS[route] || SCHEMA[route].label;
 }
 
 function renderTabs(active) {
   const tabs = ROUTES.map((route) => {
-    const count = route === 'today' ? null : state.data[route].length;
+    const count = COLLECTIONS.includes(route) ? state.data[route].length : null;
     const hasImports = route === 'applications' && state.data.imports.length > 0;
     return el('a', { class: 'tab', href: `#${route}`, 'aria-current': route === active ? 'page' : null },
       tabLabel(route),
@@ -65,7 +67,14 @@ function render() {
 
   renderTabs(route.name);
   document.getElementById('today-label').textContent = formatWithWeekday(today());
-  const content = route.name === 'today' ? renderDashboard(ctx) : renderTable(ctx, route.name);
+  let content;
+  if (route.name === 'today') {
+    content = renderDashboard(ctx);
+  } else if (route.name === 'analytics') {
+    content = renderAnalytics(ctx);
+  } else {
+    content = renderTable(ctx, route.name);
+  }
   view.replaceChildren(content);
   document.title = route.name === 'today' ? 'Daybook' : `${tabLabel(route.name)} · Daybook`;
 }
